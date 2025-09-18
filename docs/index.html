@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Delete Account – Kings Masterclass</title>
+  <meta name="description" content="How to delete your Kings Masterclass account. Deletion is performed inside the app; this page also lets you request deletion online.">
+  <style>
+    :root { color-scheme: light dark; --bg:#0b0b0b; --fg:#fff; --muted:#9aa3af; --primary:#dc2626; --priHover:#b91c1c; --link:#60a5fa; --bd:#e5e7eb; --bdDark:#374151 }
+    @media (prefers-color-scheme: light) { :root{ --bg:#ffffff; --fg:#111827; --muted:#6b7280; --bd:#e5e7eb; } }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+    main{max-width:760px;margin:0 auto;padding:32px}
+    h1{font-size:28px;margin:0 0 8px}
+    h2{font-size:20px;margin:28px 0 8px}
+    p{margin:0 0 12px}
+    a{color:var(--link);text-decoration:underline}
+    .card{border:1px solid var(--bd);border-radius:14px;padding:20px;margin:18px 0;background:rgba(0,0,0,.02)}
+    .muted{color:var(--muted);font-size:14px}
+    .row{display:grid;gap:12px}
+    @media(min-width:560px){ .row{grid-template-columns:1fr 1fr} }
+    label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+    input[type="email"], input[type="password"], input[type="text"]{
+      width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);
+      background:transparent;color:var(--fg);outline:none
+    }
+    input:focus{box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+    button{
+      width:100%;padding:12px 16px;border-radius:10px;border:1px solid var(--primary);
+      background:var(--primary);color:#fff;font-weight:700;cursor:pointer
+    }
+    button:disabled{opacity:.5;cursor:not-allowed}
+    button:hover:not(:disabled){background:var(--priHover)}
+    .alert{padding:10px 12px;border-radius:10px;margin-top:12px}
+    .alert.error{background:#fee2e2;color:#7f1d1d;border:1px solid #fecaca}
+    .alert.ok{background:#dcfce7;color:#14532d;border:1px solid #bbf7d0}
+    .pad{padding:12px 0}
+    .center{display:flex;gap:8px;align-items:center}
+    .spinner{width:16px;height:16px;border:3px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:spin 1s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .small{font-size:12px}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Delete Your Kings Masterclass Account</h1>
+  <p class="muted">Developer: Kings Masterclass</p>
+
+  <div class="card">
+    <h2>Delete inside the app (recommended)</h2>
+    <ol>
+      <li>Open the <strong>Kings Masterclass</strong> app.</li>
+      <li>Go to <strong>Profile → Settings → Account → Delete Account</strong>.</li>
+      <li>Confirm to permanently remove your account and associated data.</li>
+    </ol>
+    <p class="muted">Some billing/financial records may be retained for up to 7 years to comply with laws.</p>
+  </div>
+
+  <div class="card">
+    <h2>Delete online (optional)</h2>
+    <form id="delForm">
+      <div class="row">
+        <div>
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" placeholder="you@example.com" required />
+        </div>
+        <div>
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" placeholder="Your password" required />
+        </div>
+      </div>
+      <div class="pad">
+        <label for="notes">Notes (optional)</label>
+        <input id="notes" name="notes" type="text" placeholder="Reason for leaving…" />
+      </div>
+      <button id="submitBtn" type="submit"><span>Delete my account</span></button>
+      <div id="msg"></div>
+      <p class="small muted">By submitting, your account and personal data will be deleted as described below.</p>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>What is deleted</h2>
+    <ul>
+      <li>Profile data (name, email, phone)</li>
+      <li>Watch history, saved items, preferences</li>
+      <li>Active sessions and device tokens</li>
+    </ul>
+    <h2>What may be retained</h2>
+    <p>Certain payment/invoice records may be retained for up to <strong>7 years</strong> for legal/financial compliance, then securely deleted or anonymized.</p>
+    <h2>Support</h2>
+    <p>Need help? Email <a href="mailto:support@kingsmasterclass.com">support@kingsmasterclass.com</a>.</p>
+  </div>
+</main>
+
+<script>
+  // ====== CONFIG –– EDIT THIS URL ======
+  const USER_GQL = 'https://YOUR-BACKEND/graphsql/endpoint'; // <- change to your GraphQL endpoint (https)
+  // =====================================
+
+  const emailRe = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+
+  const MUTATION_DELETE_MY = `
+    mutation DeleteMyAccountKeepEmail($notes: String) {
+      DeleteMyAccountKeepEmail(notes: $notes) {
+        ok
+        message
+        __typename
+      }
+    }
+  `;
+
+  const LOGIN_VARIANTS = [
+    \`mutation ($email:String!, $password:String!) { loginUser(email:$email, password:$password) { token } }\`,
+    \`mutation ($email:String!, $password:String!) { loginUser(email:$email, password:$password) { accessToken } }\`,
+    \`mutation ($email:String!, $password:String!) { loginUser(email:$email, password:$password) { access } }\`,
+    \`mutation ($email:String!, $password:String!) { loginUser(email:$email, password:$password) { jwt } }\`,
+    \`mutation ($email:String!, $password:String!) { loginUser(email:$email, password:$password) { key } }\`,
+  ];
+
+  function $(id){ return document.getElementById(id); }
+  const form = $('delForm');
+  const btn = $('submitBtn');
+  const msgBox = $('msg');
+
+  function setMsg(text, type){
+    msgBox.innerHTML = '';
+    if(!text) return;
+    const div = document.createElement('div');
+    div.className = 'alert ' + (type || '');
+    div.textContent = text;
+    msgBox.appendChild(div);
+  }
+
+  function setLoading(is){
+    if(is){
+      btn.disabled = true;
+      btn.innerHTML = '<span class="center"><span class="spinner"></span> Deleting…</span>';
+    } else {
+      btn.disabled = false;
+      btn.innerHTML = '<span>Delete my account</span>';
+    }
+  }
+
+  async function fetchGraphQL(query, variables={}, headers={}){
+    const res = await fetch(USER_GQL, {
+      method: 'POST',
+      headers: Object.assign({'Content-Type':'application/json'}, headers),
+      body: JSON.stringify({ query, variables }),
+      credentials: 'include'
+    });
+    let json;
+    try{ json = await res.json(); }
+    catch{ throw new Error('Bad response (' + res.status + ').'); }
+    return json;
+  }
+
+  async function loginAndGetToken(email, password){
+    let lastErr = null;
+    for(const q of LOGIN_VARIANTS){
+      try{
+        const json = await fetchGraphQL(q, { email, password });
+        if(json && Array.isArray(json.errors) && json.errors.length){
+          const msg = json.errors[0]?.message || '';
+          if(/Cannot query field/i.test(msg)){ lastErr = new Error(msg); continue; }
+          throw new Error(msg);
+        }
+        const data = json?.data?.loginUser || {};
+        const token = data.token || data.accessToken || data.access || data.jwt || data.key || null;
+        if(token) return token;
+        lastErr = new Error('Login succeeded but no token returned.');
+      }catch(e){ lastErr = e; }
+    }
+    throw lastErr || new Error('Login failed.');
+  }
+
+  async function postDelete(authScheme, token, variables){
+    return fetchGraphQL(MUTATION_DELETE_MY, variables, { Authorization: authScheme + ' ' + token });
+  }
+
+  form.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    setMsg('');
+    const email = (document.getElementById('email').value || '').trim();
+    const password = document.getElementById('password').value || '';
+    const notes = (document.getElementById('notes').value || '').trim();
+
+    if(!emailRe.test(email)){ setMsg('Please enter a valid email address.','error'); return; }
+    if(!password){ setMsg('Please enter your password.','error'); return; }
+
+    // simple confirm
+    if(!confirm('Delete your account permanently?')) return;
+
+    try{
+      setLoading(true);
+
+      // 1) login (or use existing token logic if you store tokens in cookies)
+      const token = await loginAndGetToken(email, password);
+
+      // 2) call delete (try JWT then Bearer)
+      let json = await postDelete('JWT', token, { notes: notes || null });
+      if(json?.errors?.length){
+        const msg = json.errors[0]?.message || '';
+        if(/token|auth|credential|permission|authenticate/i.test(msg)){
+          json = await postDelete('Bearer', token, { notes: notes || null });
+        }
+      }
+      if(json?.errors?.length){ throw new Error(json.errors[0]?.message || 'Deletion failed.'); }
+      const payload = json?.data?.DeleteMyAccountKeepEmail;
+      if(!payload || payload.ok === false){ throw new Error(payload?.message || 'Deletion failed.'); }
+
+      setMsg('Your account has been permanently deleted.','ok');
+      // Best-effort: clear local storage/session
+      try{ localStorage.clear(); }catch(_){}
+      try{ sessionStorage.clear(); }catch(_){}
+    }catch(err){
+      setMsg(String(err && err.message ? err.message : err),'error');
+    }finally{
+      setLoading(false);
+    }
+  });
+</script>
+</body>
+</html>
