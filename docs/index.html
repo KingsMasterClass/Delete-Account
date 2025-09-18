@@ -4,10 +4,10 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>Delete Account – Kings Masterclass</title>
-  <meta name="description" content="How to delete your Kings Masterclass account. Deletion is performed inside the app; this page also lets you request deletion online.">
+  <meta name="description" content="Delete your Kings Masterclass account. Deletion can be done in-app or here on the web.">
   <style>
-    :root { color-scheme: light dark; --bg:#0b0b0b; --fg:#fff; --muted:#9aa3af; --primary:#dc2626; --priHover:#b91c1c; --link:#60a5fa; --bd:#e5e7eb; --bdDark:#374151 }
-    @media (prefers-color-scheme: light) { :root{ --bg:#ffffff; --fg:#111827; --muted:#6b7280; --bd:#e5e7eb; } }
+    :root { color-scheme: light dark; --bg:#0b0b0b; --fg:#fff; --muted:#9aa3af; --primary:#dc2626; --priHover:#b91c1c; --link:#60a5fa; --bd:#e5e7eb }
+    @media (prefers-color-scheme: light) { :root { --bg:#ffffff; --fg:#111827; --muted:#6b7280; --bd:#e5e7eb } }
     *{box-sizing:border-box}
     body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
     main{max-width:760px;margin:0 auto;padding:32px}
@@ -20,7 +20,7 @@
     .row{display:grid;gap:12px}
     @media(min-width:560px){ .row{grid-template-columns:1fr 1fr} }
     label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
-    input[type="email"], input[type="password"], input[type="text"]{
+    input[type="email"],input[type="password"],input[type="text"]{
       width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);
       background:transparent;color:var(--fg);outline:none
     }
@@ -39,6 +39,7 @@
     .spinner{width:16px;height:16px;border:3px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:spin 1s linear infinite}
     @keyframes spin{to{transform:rotate(360deg)}}
     .small{font-size:12px}
+    .code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;background:rgba(0,0,0,.06);padding:2px 6px;border-radius:6px}
   </style>
 </head>
 <body>
@@ -61,7 +62,7 @@
     <form id="delForm">
       <div class="row">
         <div>
-          <label for="email">Email</label>
+          <label for="email">Email (or username)</label>
           <input id="email" name="email" type="email" placeholder="you@example.com" required />
         </div>
         <div>
@@ -75,7 +76,7 @@
       </div>
       <button id="submitBtn" type="submit"><span>Delete my account</span></button>
       <div id="msg"></div>
-      <p class="small muted">By submitting, your account and personal data will be deleted as described below.</p>
+      <p class="small muted">This performs the same deletion as in-app. Your account and personal data will be deleted as described below.</p>
     </form>
   </div>
 
@@ -91,33 +92,61 @@
     <h2>Support</h2>
     <p>Need help? Email <a href="mailto:support@kingsmasterclass.com">support@kingsmasterclass.com</a>.</p>
   </div>
+
+  <div class="muted small">
+    <p><strong>Note for admins:</strong> This static page uses fetch to your GraphQL API. Ensure CORS allows origin <span class="code">https://kingsmasterclass.github.io</span> and the <span class="code">Authorization</span> header.</p>
+  </div>
 </main>
 
 <script>
-  // ====== CONFIG –– EDIT THIS URL ======
-  const USER_GQL = 'https://YOUR-BACKEND/graphsql/endpoint'; // <- change to your GraphQL endpoint (https)
-  // =====================================
+  /* =========================
+     CONFIG — EDIT THIS LINE
+     ========================= */
+  const USER_GQL = 'https://YOUR-BACKEND/graphql/'; // <-- put your real HTTPS GraphQL endpoint here
 
-  const emailRe = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+  /* =========================
+     Advanced switches (optional)
+     ========================= */
+  // If your backend only accepts one scheme, reorder or reduce this:
+  const AUTH_HEADER_ORDER = ['JWT', 'Bearer'];
 
-  const MUTATION_DELETE_MY = `
-    mutation DeleteMyAccountKeepEmail($notes: String) {
-      DeleteMyAccountKeepEmail(notes: $notes) {
-        ok
-        message
-        __typename
-      }
-    }
-  `;
+  // If your login mutation names differ, tweak these arrays
+  const LOGIN_QUERIES = [
+    // Your custom loginUser using email
+    `mutation ($id:String!, $password:String!) { loginUser(email:$id, password:$password) { token } }`,
+    `mutation ($id:String!, $password:String!) { loginUser(email:$id, password:$password) { accessToken } }`,
+    `mutation ($id:String!, $password:String!) { loginUser(email:$id, password:$password) { access } }`,
+    `mutation ($id:String!, $password:String!) { loginUser(email:$id, password:$password) { jwt } }`,
+    `mutation ($id:String!, $password:String!) { loginUser(email:$id, password:$password) { key } }`,
 
-  const LOGIN_VARIANTS = [
-    \`mutation ($email:String!, $password:String!) { loginUser(email:$email, password:$password) { token } }\`,
-    \`mutation ($email:String!, $password:String!) { loginUser(email:$email, password:$password) { accessToken } }\`,
-    \`mutation ($email:String!, $password:String!) { loginUser(email:$email, password:$password) { access } }\`,
-    \`mutation ($email:String!, $password:String!) { loginUser(email:$email, password:$password) { jwt } }\`,
-    \`mutation ($email:String!, $password:String!) { loginUser(email:$email, password:$password) { key } }\`,
+    // Your custom loginUser using username
+    `mutation ($id:String!, $password:String!) { loginUser(username:$id, password:$password) { token } }`,
+    `mutation ($id:String!, $password:String!) { loginUser(username:$id, password:$password) { accessToken } }`,
+    `mutation ($id:String!, $password:String!) { loginUser(username:$id, password:$password) { access } }`,
+    `mutation ($id:String!, $password:String!) { loginUser(username:$id, password:$password) { jwt } }`,
+    `mutation ($id:String!, $password:String!) { loginUser(username:$id, password:$password) { key } }`,
+
+    // Graphene-JWT defaults
+    `mutation ($id:String!, $password:String!) { tokenAuth(username:$id, password:$password) { token } }`,
+    `mutation ($id:String!, $password:String!) { tokenAuth(email:$id, password:$password) { token } }`,
   ];
 
+  // Token field names we’ll probe on login response
+  const TOKEN_FIELDS = ['token','accessToken','access','jwt','key'];
+
+  // Your deletion mutation names (PascalCase + camelCase fallbacks)
+  const DELETE_MUTATIONS = [
+    `mutation DeleteMyAccountKeepEmail($notes: String) {
+       DeleteMyAccountKeepEmail(notes: $notes) { ok message __typename }
+     }`,
+    `mutation deleteMyAccountKeepEmail($notes: String) {
+       deleteMyAccountKeepEmail(notes: $notes) { ok message __typename }
+     }`,
+  ];
+
+  /* =========================
+     Helpers / UI
+     ========================= */
   function $(id){ return document.getElementById(id); }
   const form = $('delForm');
   const btn = $('submitBtn');
@@ -147,7 +176,7 @@
       method: 'POST',
       headers: Object.assign({'Content-Type':'application/json'}, headers),
       body: JSON.stringify({ query, variables }),
-      credentials: 'include'
+      credentials: 'include' // include cookies if your API uses them
     });
     let json;
     try{ json = await res.json(); }
@@ -155,65 +184,77 @@
     return json;
   }
 
-  async function loginAndGetToken(email, password){
+  async function loginAndGetToken(id, password){
     let lastErr = null;
-    for(const q of LOGIN_VARIANTS){
+    for(const q of LOGIN_QUERIES){
       try{
-        const json = await fetchGraphQL(q, { email, password });
-        if(json && Array.isArray(json.errors) && json.errors.length){
+        const json = await fetchGraphQL(q, { id, password });
+        if(json?.errors?.length){
           const msg = json.errors[0]?.message || '';
-          if(/Cannot query field/i.test(msg)){ lastErr = new Error(msg); continue; }
+          // schema mismatch: try next query shape
+          if(/Cannot query field|Unknown argument|Unknown type/i.test(msg)){ lastErr = new Error(msg); continue; }
           throw new Error(msg);
         }
-        const data = json?.data?.loginUser || {};
-        const token = data.token || data.accessToken || data.access || data.jwt || data.key || null;
-        if(token) return token;
+        const data = json?.data?.loginUser || json?.data?.tokenAuth || {};
+        // probe token fields
+        for(const f of TOKEN_FIELDS){
+          if(data && typeof data[f] === 'string' && data[f]) return data[f];
+        }
         lastErr = new Error('Login succeeded but no token returned.');
       }catch(e){ lastErr = e; }
     }
     throw lastErr || new Error('Login failed.');
   }
 
-  async function postDelete(authScheme, token, variables){
-    return fetchGraphQL(MUTATION_DELETE_MY, variables, { Authorization: authScheme + ' ' + token });
+  async function callDeleteWithSchemes(token, variables){
+    let lastErr = null;
+    for(const delQuery of DELETE_MUTATIONS){
+      for(const scheme of AUTH_HEADER_ORDER){
+        try{
+          const json = await fetchGraphQL(delQuery, variables, { Authorization: scheme + ' ' + token });
+          if(json?.errors?.length) throw new Error(json.errors[0]?.message || 'Deletion failed.');
+          const payload = json?.data?.DeleteMyAccountKeepEmail || json?.data?.deleteMyAccountKeepEmail;
+          if(payload && payload.ok !== false) return payload;
+          throw new Error(payload?.message || 'Deletion failed.');
+        }catch(e){ lastErr = e; }
+      }
+    }
+    throw lastErr || new Error('Deletion failed.');
   }
 
   form.addEventListener('submit', async (e)=>{
     e.preventDefault();
     setMsg('');
-    const email = (document.getElementById('email').value || '').trim();
+    const id = (document.getElementById('email').value || '').trim(); // email or username
     const password = document.getElementById('password').value || '';
     const notes = (document.getElementById('notes').value || '').trim();
 
-    if(!emailRe.test(email)){ setMsg('Please enter a valid email address.','error'); return; }
+    if(!id){ setMsg('Please enter your email/username.','error'); return; }
     if(!password){ setMsg('Please enter your password.','error'); return; }
 
-    // simple confirm
     if(!confirm('Delete your account permanently?')) return;
 
     try{
       setLoading(true);
 
-      // 1) login (or use existing token logic if you store tokens in cookies)
-      const token = await loginAndGetToken(email, password);
+      // 1) Login → get token
+      const token = await loginAndGetToken(id, password);
 
-      // 2) call delete (try JWT then Bearer)
-      let json = await postDelete('JWT', token, { notes: notes || null });
-      if(json?.errors?.length){
-        const msg = json.errors[0]?.message || '';
-        if(/token|auth|credential|permission|authenticate/i.test(msg)){
-          json = await postDelete('Bearer', token, { notes: notes || null });
-        }
-      }
-      if(json?.errors?.length){ throw new Error(json.errors[0]?.message || 'Deletion failed.'); }
-      const payload = json?.data?.DeleteMyAccountKeepEmail;
-      if(!payload || payload.ok === false){ throw new Error(payload?.message || 'Deletion failed.'); }
+      // 2) Delete → try JWT then Bearer (editable via AUTH_HEADER_ORDER)
+      const payload = await callDeleteWithSchemes(token, { notes: notes || null });
 
       setMsg('Your account has been permanently deleted.','ok');
-      // Best-effort: clear local storage/session
+
+      // Best-effort: clear local/session storage & cookies
       try{ localStorage.clear(); }catch(_){}
       try{ sessionStorage.clear(); }catch(_){}
+      document.cookie.split(';').forEach(c => {
+        const name = c.split('=')[0]?.trim();
+        if(name) document.cookie = `${name}=; Max-Age=0; path=/; SameSite=Lax`;
+      });
     }catch(err){
+      // show concise error; open console for full details
+      console.error(err);
       setMsg(String(err && err.message ? err.message : err),'error');
     }finally{
       setLoading(false);
