@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"/>
+  <meta http-equiv="x-ua-compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>Delete Account – Kings Masterclass</title>
   <meta name="description" content="Delete your Kings Masterclass account. Deletion can be done in-app or here on the web.">
@@ -39,7 +40,7 @@
     .spinner{width:16px;height:16px;border:3px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:spin 1s linear infinite}
     @keyframes spin{to{transform:rotate(360deg)}}
     .small{font-size:12px}
-    .code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;background:rgba(0,0,0,.06);padding:2px 6px;border-radius:6px}
+    .code{font-family:ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.06);padding:2px 6px;border-radius:6px}
   </style>
 </head>
 <body>
@@ -99,63 +100,48 @@
 </main>
 
 <script>
-  /* =========================
-     CONFIG — EDIT THIS LINE
-     ========================= */
-  const USER_GQL = 'https://YOUR-BACKEND/graphql/'; // <-- put your real HTTPS GraphQL endpoint here
+  // ===== CONFIG: set your real HTTPS GraphQL endpoint =====
+  var USER_GQL = 'https://YOUR-BACKEND/graphql/'; // <-- CHANGE ME
 
-  /* =========================
-     Advanced switches (optional)
-     ========================= */
-  // If your backend only accepts one scheme, reorder or reduce this:
-  const AUTH_HEADER_ORDER = ['JWT', 'Bearer'];
+  // ===== Auth header order (if your API only accepts one, keep that one) =====
+  var AUTH_HEADER_ORDER = ['JWT', 'Bearer'];
 
-  // If your login mutation names differ, tweak these arrays
-  const LOGIN_QUERIES = [
-    // Your custom loginUser using email
-    `mutation ($id:String!, $password:String!) { loginUser(email:$id, password:$password) { token } }`,
-    `mutation ($id:String!, $password:String!) { loginUser(email:$id, password:$password) { accessToken } }`,
-    `mutation ($id:String!, $password:String!) { loginUser(email:$id, password:$password) { access } }`,
-    `mutation ($id:String!, $password:String!) { loginUser(email:$id, password:$password) { jwt } }`,
-    `mutation ($id:String!, $password:String!) { loginUser(email:$id, password:$password) { key } }`,
+  // ===== Login queries (no backticks) =====
+  var LOGIN_QUERIES = [
+    "mutation ($id:String!, $password:String!) { loginUser(email:$id, password:$password) { token } }",
+    "mutation ($id:String!, $password:String!) { loginUser(email:$id, password:$password) { accessToken } }",
+    "mutation ($id:String!, $password:String!) { loginUser(email:$id, password:$password) { access } }",
+    "mutation ($id:String!, $password:String!) { loginUser(email:$id, password:$password) { jwt } }",
+    "mutation ($id:String!, $password:String!) { loginUser(email:$id, password:$password) { key } }",
 
-    // Your custom loginUser using username
-    `mutation ($id:String!, $password:String!) { loginUser(username:$id, password:$password) { token } }`,
-    `mutation ($id:String!, $password:String!) { loginUser(username:$id, password:$password) { accessToken } }`,
-    `mutation ($id:String!, $password:String!) { loginUser(username:$id, password:$password) { access } }`,
-    `mutation ($id:String!, $password:String!) { loginUser(username:$id, password:$password) { jwt } }`,
-    `mutation ($id:String!, $password:String!) { loginUser(username:$id, password:$password) { key } }`,
+    "mutation ($id:String!, $password:String!) { loginUser(username:$id, password:$password) { token } }",
+    "mutation ($id:String!, $password:String!) { loginUser(username:$id, password:$password) { accessToken } }",
+    "mutation ($id:String!, $password:String!) { loginUser(username:$id, password:$password) { access } }",
+    "mutation ($id:String!, $password:String!) { loginUser(username:$id, password:$password) { jwt } }",
+    "mutation ($id:String!, $password:String!) { loginUser(username:$id, password:$password) { key } }",
 
-    // Graphene-JWT defaults
-    `mutation ($id:String!, $password:String!) { tokenAuth(username:$id, password:$password) { token } }`,
-    `mutation ($id:String!, $password:String!) { tokenAuth(email:$id, password:$password) { token } }`,
+    "mutation ($id:String!, $password:String!) { tokenAuth(username:$id, password:$password) { token } }",
+    "mutation ($id:String!, $password:String!) { tokenAuth(email:$id, password:$password) { token } }"
   ];
 
-  // Token field names we’ll probe on login response
-  const TOKEN_FIELDS = ['token','accessToken','access','jwt','key'];
+  // ===== Token fields to probe =====
+  var TOKEN_FIELDS = ['token','accessToken','access','jwt','key'];
 
-  // Your deletion mutation names (PascalCase + camelCase fallbacks)
-  const DELETE_MUTATIONS = [
-    `mutation DeleteMyAccountKeepEmail($notes: String) {
-       DeleteMyAccountKeepEmail(notes: $notes) { ok message __typename }
-     }`,
-    `mutation deleteMyAccountKeepEmail($notes: String) {
-       deleteMyAccountKeepEmail(notes: $notes) { ok message __typename }
-     }`,
+  // ===== Delete mutations =====
+  var DELETE_MUTATIONS = [
+    "mutation DeleteMyAccountKeepEmail($notes: String) { DeleteMyAccountKeepEmail(notes: $notes) { ok message __typename } }",
+    "mutation deleteMyAccountKeepEmail($notes: String) { deleteMyAccountKeepEmail(notes: $notes) { ok message __typename } }"
   ];
 
-  /* =========================
-     Helpers / UI
-     ========================= */
   function $(id){ return document.getElementById(id); }
-  const form = $('delForm');
-  const btn = $('submitBtn');
-  const msgBox = $('msg');
+  var form = $('delForm');
+  var btn = $('submitBtn');
+  var msgBox = $('msg');
 
   function setMsg(text, type){
     msgBox.innerHTML = '';
     if(!text) return;
-    const div = document.createElement('div');
+    var div = document.createElement('div');
     div.className = 'alert ' + (type || '');
     div.textContent = text;
     msgBox.appendChild(div);
@@ -171,94 +157,138 @@
     }
   }
 
-  async function fetchGraphQL(query, variables={}, headers={}){
-    const res = await fetch(USER_GQL, {
+  function fetchGraphQL(query, variables, headers){
+    if(!variables) variables = {};
+    if(!headers) headers = {};
+    var payload = JSON.stringify({ query: query, variables: variables });
+    return fetch(USER_GQL, {
       method: 'POST',
-      headers: Object.assign({'Content-Type':'application/json'}, headers),
-      body: JSON.stringify({ query, variables }),
-      credentials: 'include' // include cookies if your API uses them
+      headers: Object.assign({ 'Content-Type':'application/json' }, headers),
+      body: payload,
+      credentials: 'include'
+    }).then(function(res){
+      return res.json().catch(function(){ throw new Error('Bad response (' + res.status + ').'); });
     });
-    let json;
-    try{ json = await res.json(); }
-    catch{ throw new Error('Bad response (' + res.status + ').'); }
-    return json;
   }
 
-  async function loginAndGetToken(id, password){
-    let lastErr = null;
-    for(const q of LOGIN_QUERIES){
-      try{
-        const json = await fetchGraphQL(q, { id, password });
-        if(json?.errors?.length){
-          const msg = json.errors[0]?.message || '';
-          // schema mismatch: try next query shape
-          if(/Cannot query field|Unknown argument|Unknown type/i.test(msg)){ lastErr = new Error(msg); continue; }
-          throw new Error(msg);
+  function loginAndGetToken(id, password){
+    var lastErr = null;
+    var i = 0;
+
+    function tryNext(){
+      if(i >= LOGIN_QUERIES.length){
+        throw (lastErr || new Error('Login failed.'));
+      }
+      var q = LOGIN_QUERIES[i++];
+      return fetchGraphQL(q, { id: id, password: password }).then(function(json){
+        if(json && json.errors && json.errors.length){
+          var msg = (json.errors[0] && json.errors[0].message) ? json.errors[0].message : '';
+          if(/Cannot query field|Unknown argument|Unknown type/i.test(msg)){
+            lastErr = new Error(msg);
+            return tryNext();
+          }
+          throw new Error(msg || 'Login error.');
         }
-        const data = json?.data?.loginUser || json?.data?.tokenAuth || {};
-        // probe token fields
-        for(const f of TOKEN_FIELDS){
-          if(data && typeof data[f] === 'string' && data[f]) return data[f];
+        var data = (json && json.data && (json.data.loginUser || json.data.tokenAuth)) ? (json.data.loginUser || json.data.tokenAuth) : null;
+        if(!data){
+          lastErr = new Error('Login succeeded but no payload.');
+          return tryNext();
+        }
+        for(var j=0;j<TOKEN_FIELDS.length;j++){
+          var f = TOKEN_FIELDS[j];
+          if(typeof data[f] === 'string' && data[f]){
+            return data[f];
+          }
         }
         lastErr = new Error('Login succeeded but no token returned.');
-      }catch(e){ lastErr = e; }
+        return tryNext();
+      });
     }
-    throw lastErr || new Error('Login failed.');
+
+    try {
+      return Promise.resolve(tryNext());
+    } catch (e) {
+      return Promise.reject(e);
+    }
   }
 
-  async function callDeleteWithSchemes(token, variables){
-    let lastErr = null;
-    for(const delQuery of DELETE_MUTATIONS){
-      for(const scheme of AUTH_HEADER_ORDER){
-        try{
-          const json = await fetchGraphQL(delQuery, variables, { Authorization: scheme + ' ' + token });
-          if(json?.errors?.length) throw new Error(json.errors[0]?.message || 'Deletion failed.');
-          const payload = json?.data?.DeleteMyAccountKeepEmail || json?.data?.deleteMyAccountKeepEmail;
-          if(payload && payload.ok !== false) return payload;
-          throw new Error(payload?.message || 'Deletion failed.');
-        }catch(e){ lastErr = e; }
+  function callDeleteWithSchemes(token, variables){
+    var lastErr = null;
+    var di = 0, si = 0;
+
+    function tryNext(){
+      if(di >= DELETE_MUTATIONS.length){
+        throw (lastErr || new Error('Deletion failed.'));
       }
+      var delQ = DELETE_MUTATIONS[di];
+      var scheme = AUTH_HEADER_ORDER[si];
+
+      return fetchGraphQL(delQ, variables, { Authorization: scheme + ' ' + token }).then(function(json){
+        if(json && json.errors && json.errors.length){
+          lastErr = new Error((json.errors[0] && json.errors[0].message) ? json.errors[0].message : 'Deletion failed.');
+        } else {
+          var payload = (json && json.data) ? (json.data.DeleteMyAccountKeepEmail || json.data.deleteMyAccountKeepEmail) : null;
+          if(payload && payload.ok !== false){
+            return payload;
+          }
+          lastErr = new Error((payload && payload.message) ? payload.message : 'Deletion failed.');
+        }
+
+        // advance scheme first, then mutation
+        si++;
+        if(si >= AUTH_HEADER_ORDER.length){
+          si = 0; di++;
+        }
+        return tryNext();
+      });
     }
-    throw lastErr || new Error('Deletion failed.');
+
+    try {
+      return Promise.resolve(tryNext());
+    } catch(e){
+      return Promise.reject(e);
+    }
   }
 
-  form.addEventListener('submit', async (e)=>{
+  form.addEventListener('submit', function(e){
     e.preventDefault();
     setMsg('');
-    const id = (document.getElementById('email').value || '').trim(); // email or username
-    const password = document.getElementById('password').value || '';
-    const notes = (document.getElementById('notes').value || '').trim();
+
+    var id = (document.getElementById('email').value || '').trim();
+    var password = document.getElementById('password').value || '';
+    var notes = (document.getElementById('notes').value || '').trim();
 
     if(!id){ setMsg('Please enter your email/username.','error'); return; }
     if(!password){ setMsg('Please enter your password.','error'); return; }
+    if(!window.confirm('Delete your account permanently?')) return;
 
-    if(!confirm('Delete your account permanently?')) return;
+    setLoading(true);
 
-    try{
-      setLoading(true);
+    loginAndGetToken(id, password)
+      .then(function(token){
+        return callDeleteWithSchemes(token, { notes: notes || null });
+      })
+      .then(function(){
+        setMsg('Your account has been permanently deleted.','ok');
+        try{ localStorage.clear(); }catch(_){}
+        try{ sessionStorage.clear(); }catch(_){}
+        // basic cookie clear (best-effort)
+        var parts = document.cookie.split(';');
+        for(var i=0;i<parts.length;i++){
+          var name = parts[i].split('=')[0];
+          if(name){ document.cookie = name + '=; Max-Age=0; path=/; SameSite=Lax'; }
+        }
+      })
+      .catch(function(err){
+        console.error(err);
+        setMsg((err && err.message) ? err.message : String(err),'error');
+      })
+      .finally
+      ? 0 // in case some browsers don't support Promise.finally
+      : setLoading(false);
 
-      // 1) Login → get token
-      const token = await loginAndGetToken(id, password);
-
-      // 2) Delete → try JWT then Bearer (editable via AUTH_HEADER_ORDER)
-      const payload = await callDeleteWithSchemes(token, { notes: notes || null });
-
-      setMsg('Your account has been permanently deleted.','ok');
-
-      // Best-effort: clear local/session storage & cookies
-      try{ localStorage.clear(); }catch(_){}
-      try{ sessionStorage.clear(); }catch(_){}
-      document.cookie.split(';').forEach(c => {
-        const name = c.split('=')[0]?.trim();
-        if(name) document.cookie = `${name}=; Max-Age=0; path=/; SameSite=Lax`;
-      });
-    }catch(err){
-      // show concise error; open console for full details
-      console.error(err);
-      setMsg(String(err && err.message ? err.message : err),'error');
-    }finally{
-      setLoading(false);
-    }
+    // ensure button returns to normal after async
+    setTimeout(function(){ setLoading(false); }, 4000);
   });
 </script>
 </body>
